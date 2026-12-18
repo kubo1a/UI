@@ -1,0 +1,1024 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#F8ECC9"><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&display=swap" rel="stylesheet"><title>NOKOSAHEN | 食堂ガイド</title>
+<style>
+:root{
+  --brand-image:url("./brand.png");
+  --bg:#F8ECC9;
+  --paper:#FFFDF5;
+  --ink:#4A4039;
+  --muted:#6E645B;
+  --orange:#CF7A62;
+  --green:#66856F;
+  --line:#4A403955;
+  --font:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;
+  --shadow:0 5px 0 #4A4039;
+}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font)}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer}
+#app{height:100dvh;min-height:600px;position:relative;overflow:hidden}
+
+/* ブランド表示 */
+.logo{width:72px;height:72px;display:block;background:var(--brand-image) center/contain no-repeat;flex:none;padding:0}
+.brand{display:flex;align-items:center;gap:2px;flex:none}
+.wordmark{font-family:var(--font);font-size:22px;font-weight:900;letter-spacing:.1em;color:var(--ink);line-height:1;margin-left:-4px}
+
+/* 画面共通トランジション */
+.screen{position:absolute;inset:0;display:flex;opacity:0;pointer-events:none;transition:opacity .3s ease}
+.screen.active{opacity:1;pointer-events:auto}
+
+/* ===== シームレスに変形するロボットの顔レイヤー ===== */
+.bot-stage{
+  position:absolute;
+  z-index:6;
+  left:0;
+  top:0;
+  width:100%;
+  height:100%;
+  background:var(--bg);
+  border:0 solid var(--ink);
+  border-radius:0;
+  box-shadow:0 0 0 transparent;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  touch-action:none;
+  cursor:pointer;
+  transition:
+    top .56s cubic-bezier(.22,1,.36,1),
+    left .56s cubic-bezier(.22,1,.36,1),
+    width .56s cubic-bezier(.22,1,.36,1),
+    height .56s cubic-bezier(.22,1,.36,1),
+    border-radius .56s cubic-bezier(.22,1,.36,1),
+    border-width .35s ease,
+    box-shadow .4s ease,
+    background-color .35s ease,
+    opacity .25s ease;
+}
+#app[data-screen="mood"] .bot-stage{
+  top:22px;
+  left:calc(50% - 76px);
+  width:152px;
+  height:106px;
+  background:var(--paper);
+  border-width:4px;
+  border-radius:28px;
+  box-shadow:0 5px 0 var(--ink);
+}
+#app[data-screen="recommend"] .bot-stage{
+  top:20px;
+  left:38px;
+  width:104px;
+  height:72px;
+  background:var(--paper);
+  border-width:3px;
+  border-radius:20px;
+  box-shadow:0 4px 0 var(--ink);
+}
+#app[data-screen="staff"] .bot-stage{
+  opacity:0;
+  pointer-events:none;
+}
+
+#face{display:block;width:100%;height:100%}
+.eye{fill:var(--ink)}
+.glint{fill:#fff}
+.line-eye{stroke:var(--ink);stroke-width:19;stroke-linecap:round;fill:none}
+#mouth{fill:var(--ink);stroke:none}
+.blush-line{stroke:var(--orange);stroke-width:10;stroke-linecap:round;fill:none}
+.hide{visibility:hidden}
+
+/* 待機画面・完了画面 */
+#idle,#thanks{background:transparent}
+.idle-brand{position:absolute;z-index:7;left:24px;top:18px}
+.today-pill{
+  position:absolute;
+  z-index:7;
+  right:24px;
+  top:28px;
+  padding:8px 18px;
+  border:3px solid var(--ink);
+  border-radius:99px;
+  background:var(--paper);
+  box-shadow:0 4px 0 var(--ink);
+  font-size:15px;
+  font-weight:900;
+  color:var(--ink);
+  letter-spacing:.04em;
+  pointer-events:none;
+}
+.cue{position:absolute;z-index:7;bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:12px 24px;border-radius:99px;background:var(--paper);border:3px solid var(--ink);box-shadow:var(--shadow);font-size:16px;font-weight:900;color:var(--ink);animation:pulse 1.8s ease-in-out infinite;pointer-events:none}
+@keyframes pulse{50%{transform:translateX(-50%) translateY(-4px)}}
+
+.thanks-bubble{
+  position:absolute;
+  z-index:7;
+  bottom:34px;
+  left:50%;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  padding:14px 28px;
+  border-radius:24px;
+  background:var(--paper);
+  border:4px solid var(--ink);
+  box-shadow:0 5px 0 var(--ink);
+  font-size:20px;
+  font-weight:900;
+  color:var(--ink);
+  animation:thanksPop .45s .18s cubic-bezier(.22,1,.36,1) both;
+  pointer-events:none;
+}
+.thanks-bubble:before{
+  content:"";
+  position:absolute;
+  top:-16px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-bottom:16px solid var(--ink);
+}
+.thanks-bubble:after{
+  content:"";
+  position:absolute;
+  top:-10px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-bottom:16px solid var(--paper);
+}
+@keyframes thanksPop{from{opacity:0;transform:translateX(-50%) translateY(12px) scale(.94)}to{opacity:1;transform:translateX(-50%)}}
+
+.stamp{position:absolute;z-index:7;top:11%;right:8%;width:142px;height:142px;border-radius:50%;border:6px double var(--orange);background:#fffdf5e6;color:var(--orange);display:grid;place-content:center;text-align:center;font:900 25px/1.25 var(--font);transform:rotate(-12deg);box-shadow:0 4px 12px #4a40391a;animation:stamp .4s .24s cubic-bezier(.3,1.6,.5,1) both;pointer-events:none}
+@keyframes stamp{from{opacity:0;transform:rotate(-12deg) scale(2.1)}}
+
+/* 共通レイアウト・背景パターン */
+.pad{padding:22px 38px 20px;flex-direction:column}
+#recommend,#mood,#staff{
+  background:
+    repeating-linear-gradient(0deg,#CF7A6212 0 22px,#0000 22px 44px),
+    repeating-linear-gradient(90deg,#CF7A6212 0 22px,#0000 22px 44px),
+    var(--bg);
+}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:72px;position:relative;z-index:2}
+
+/* 気分選択画面 */
+.mood-main{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;padding-top:116px}
+.speech-wrap{position:relative;margin:0 0 28px;animation:popIn .42s .12s cubic-bezier(.22,1,.36,1) both}
+@keyframes popIn{from{opacity:0;transform:translateY(-10px) scale(.94)}to{opacity:1;transform:none}}
+.speech-wrap:before{
+  content:"";
+  position:absolute;
+  top:-16px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-bottom:16px solid var(--ink);
+}
+.speech-wrap:after{
+  content:"";
+  position:absolute;
+  top:-10px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:14px solid transparent;
+  border-right:14px solid transparent;
+  border-bottom:16px solid var(--paper);
+}
+.mood-main h1{
+  margin:0;
+  font-size:30px;
+  font-weight:900;
+  letter-spacing:-.02em;
+  padding:14px 32px;
+  border:4px solid var(--ink);
+  border-radius:24px;
+  background:var(--paper);
+  color:var(--ink);
+  box-shadow:0 5px 0 var(--ink);
+  text-align:center;
+}
+.moods{width:min(100%,960px);display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.mood-card{height:192px;border:3px solid var(--ink);border-radius:20px;background:var(--paper);box-shadow:0 6px 0 var(--ink);padding:22px;display:grid;place-items:center;text-align:center;transition:transform .16s,box-shadow .16s}
+.mood-card:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.mood-card h2{font-size:32px;font-weight:900;margin:0}
+.back{min-height:44px;background:var(--paper);color:var(--ink);font-weight:900;padding:6px 16px;border:3px solid var(--ink);border-radius:30px;box-shadow:0 4px 0 var(--ink);align-self:flex-start}
+.back:active{translate:0 3px;box-shadow:none}
+
+/* メニュー提案画面 */
+#recommend{padding-bottom:10px}
+#recommend:after{content:"";position:absolute;left:0;right:0;bottom:0;height:82px;border-top:5px solid var(--ink);background:repeating-linear-gradient(90deg,#0000 0 118px,#0002 118px 121px),#C6A27E}
+.top-left{display:flex;align-items:center;gap:10px;padding-left:120px;min-width:0}
+.bot-bubble{position:relative;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:9px 18px;font-size:15px;font-weight:900;box-shadow:0 4px 0 var(--ink);white-space:nowrap}
+.bot-bubble:before{content:"";position:absolute;left:-11px;top:50%;transform:translateY(-50%);border-top:8px solid transparent;border-bottom:8px solid transparent;border-right:11px solid var(--ink)}
+.bot-bubble:after{content:"";position:absolute;left:-6px;top:50%;transform:translateY(-50%);border-top:8px solid transparent;border-bottom:8px solid transparent;border-right:11px solid var(--paper)}
+.today-tag{
+  flex:none;
+  padding:6px 12px;
+  border:3px solid var(--ink);
+  border-radius:99px;
+  background:var(--green);
+  color:#fff;
+  box-shadow:0 3px 0 var(--ink);
+  font-size:13px;
+  font-weight:900;
+  white-space:nowrap;
+}
+
+.tray,.reco-main.armed .tray{position:relative;margin:0;width:128px;height:82px;flex:none;gap:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:4px solid var(--ink);border-radius:10px 10px 64px 64px;background:var(--orange);color:#fff;font-size:10px;font-weight:900;padding-bottom:6px;box-shadow:0 6px 0 var(--ink);z-index:1;transition:background-color .15s,scale .15s}
+.tray:after{content:"";position:absolute;top:-9px;left:-9px;width:calc(100% + 12px);height:9px;border-radius:9px;background:var(--paper);border:4px solid var(--ink)}
+.tray:before{content:"";position:absolute;top:8px;left:8px;right:8px;height:7px;background:repeating-linear-gradient(90deg,var(--paper) 0 7px,#0000 7px 11px);opacity:.85}
+.tray b{font-size:13px;margin-top:12px;line-height:1}.tray b i{font-style:normal;font-size:28px;color:#F8ECC9;margin-right:2px}
+.reco-main.armed .tray{background:var(--green);scale:1.15}
+
+.reco-main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.guide{flex:none;height:52px;text-align:center;font-size:16px;font-weight:900;color:var(--ink);line-height:1.25;pointer-events:none}
+.guide i{display:block;font-style:normal;font-size:26px;line-height:28px;letter-spacing:-.15em;color:var(--orange);animation:rise 1.3s ease-out infinite}
+@keyframes rise{from{opacity:.2;transform:translateY(8px)}55%{opacity:1}to{opacity:0;transform:translateY(-10px)}}
+
+.carousel{position:relative;width:min(100%,1050px);flex:1;min-height:0;touch-action:none;display:flex;justify-content:center}
+.dish{position:absolute;left:50%;top:50%;width:300px;height:min(384px,calc(100% - 14px));touch-action:none;display:flex;flex-direction:column;cursor:pointer;overflow:visible;will-change:transform;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.dish.center{transform:translate(-50%,-51%);z-index:3}
+.dish.center:not(.dragging):not(.fly){animation:peek 3.2s ease-in-out infinite}
+@keyframes peek{0%,65%,100%{translate:0 0}78%{translate:0 -14px}}
+.dish.left{transform:translate(calc(-50% - 300px),-44%) rotate(-5deg) scale(.85);z-index:2;opacity:.65}
+.dish.right{transform:translate(calc(-50% + 300px),-44%) rotate(5deg) scale(.85);z-index:2;opacity:.65}
+.dish.dragging{transition:none;cursor:grabbing}.dish.fly{transition:none}
+
+.stub,.ticket{background:var(--paper);border:4px solid var(--ink)}
+.stub{height:30px;flex:none;border-bottom:0;border-radius:24px 24px 0 0;background:var(--green)}
+.ticket{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 16px 14px;border-top:0;border-radius:0 0 24px 24px;box-shadow:0 8px 0 var(--ink)}
+.dish.armed .stub{background:var(--orange)}.dish.armed .ticket{background:#F7E7E0}
+.food{flex:1;min-height:0;border:3px solid var(--ink);border-radius:14px;background:#f4eee1;overflow:hidden;position:relative;pointer-events:none}
+.food svg,.food img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.badge{position:absolute;left:10px;top:10px;padding:6px 12px;border-radius:30px;background:var(--orange);color:#fff;border:3px solid var(--ink);font-size:12px;font-weight:900;transform:rotate(-4deg)}
+.name{font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:10px 0 2px;text-align:center}
+.name.unset{color:var(--muted);font-size:18px}
+.meta{font-size:13px;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;align-items:baseline;padding-top:4px}
+.price{font-size:25px;font-weight:900;color:var(--ink)}
+.remain{font-size:14px;font-weight:700}
+.decide{position:absolute;top:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:8px 18px;border-radius:99px;border:3px solid var(--ink);background:var(--orange);color:#fff;font-size:16px;font-weight:900;opacity:0;pointer-events:none;z-index:2}
+.dish.armed .decide{opacity:1}
+
+.arrow{position:absolute;top:50%;z-index:5;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:25px;font-weight:900}
+.arrow:active{transform:translateY(-50%) scale(.94)}
+.arrow.prev{left:8px}.arrow.next{right:8px}
+
+.foot{height:56px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;z-index:1}
+.foot .text-btn{height:48px;background:var(--paper);border:3px solid var(--ink);border-radius:30px;padding:8px 26px;color:var(--ink);font-size:15px;font-weight:900;box-shadow:0 4px 0 var(--ink)}
+.foot .text-btn:active{translate:0 3px;box-shadow:none}
+
+/* スタッフ・管理画面 */
+#staff{padding:14px 22px;gap:16px}
+.staff-left{width:59%;display:flex;flex-direction:column}
+.staff-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mode-pill{min-height:42px;padding:6px 14px;border:3px solid var(--ink);border-radius:99px;background:var(--paper);box-shadow:0 3px 0 var(--ink);font-size:13px;font-weight:900;display:flex;align-items:center;gap:6px}
+.mode-pill.low{background:#E8F1EC;border-color:var(--green)}
+.mode-pill b{color:var(--orange)}
+.mode-pill.low b{color:var(--green)}
+
+.day-tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0 8px}
+.day-tab{height:38px;border:2px solid var(--ink);border-radius:11px;background:var(--paper);font-size:14px;font-weight:900;box-shadow:0 2px 0 var(--ink);position:relative}
+.day-tab.active{background:var(--orange);color:#fff;transform:translateY(1px);box-shadow:none}
+.day-tab.is-today{border-color:var(--green)}
+.day-tab.is-today:after{
+  content:"今日";
+  position:absolute;
+  top:-10px;
+  right:3px;
+  padding:1px 5px;
+  border-radius:6px;
+  background:var(--green);
+  color:#fff;
+  font-size:9px;
+  line-height:1.25;
+  pointer-events:none;
+}
+
+.rows{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.row{height:84px;padding:8px 12px;border-radius:15px;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;gap:9px;cursor:pointer}
+.row.focus{background:#F7E7E0;border-color:var(--orange)}
+.thumb-btn{position:relative;width:54px;height:54px;flex:none;border-radius:11px;border:2px solid var(--ink);background:#f4eee1;overflow:hidden;padding:0}
+.thumb-btn svg,.thumb-btn img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.thumb-cam{position:absolute;right:0;bottom:0;background:var(--ink);color:#fff;font-size:10px;line-height:1;padding:3px 4px;border-top-left-radius:6px}
+.menu-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.menuname{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menuname.unset{color:var(--muted)}
+.menu-sub{display:flex;align-items:center;gap:6px}
+.menuprice{font-size:12px;font-weight:700;color:var(--muted)}
+.edit-mini{min-height:26px;padding:1px 8px;border:2px solid var(--ink);border-radius:13px;background:#fff;font-size:11px;font-weight:900}
+.tag{flex:none;min-height:34px;padding:0 8px;border:2px solid var(--ink);border-radius:18px;background:var(--bg);font-size:11px;font-weight:900}
+.tag.muted{opacity:.45}
+.value{width:70px;height:50px;border:3px solid var(--ink);background:var(--paper);border-radius:13px;display:grid;place-items:center;font-size:23px;font-weight:900;flex:none}
+.row.focus .value{border-color:var(--orange)}
+.unit{color:var(--muted);font-weight:700;font-size:13px}
+.register{height:52px;margin-top:10px;border-radius:26px;background:var(--orange);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);color:#fff;font-weight:900;font-size:16px}
+.keyside{flex:1;background:var(--orange);border:3px solid var(--ink);border-radius:22px;padding:14px}
+.keys{height:100%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:9px}
+.key{background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 var(--ink);font-size:28px;font-weight:900}
+.key.fn{background:#F3E6C4;font-size:21px}
+.key.enter{grid-column:4;grid-row:3/5;background:var(--green);color:#fff}
+.key.zero{grid-column:1/3;grid-row:4}
+
+/* カメラ撮影モーダル */
+.cam-view{width:100%;aspect-ratio:4/3;background:#1e1b18;border:3px solid var(--ink);border-radius:16px;overflow:hidden;position:relative;display:grid;place-items:center;margin-bottom:12px}
+.cam-view video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-msg{color:#fff;font-size:14px;font-weight:700;padding:16px;text-align:center}
+.cam-actions{display:grid;gap:8px}
+.btn-shutter{height:54px;border-radius:27px;background:var(--orange);color:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:18px;font-weight:900}
+.btn-shutter:disabled{opacity:.45;cursor:not-allowed}
+.btn-file{height:44px;border-radius:14px;background:var(--paper);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:14px;font-weight:900}
+
+/* メニュー編集モーダル */
+.edit-fields{display:grid;gap:14px;margin:14px 0}
+.field label{display:block;font-size:13px;font-weight:900;margin-bottom:5px;color:var(--muted)}
+.field input{width:100%;height:48px;padding:0 14px;border:3px solid var(--ink);border-radius:13px;background:var(--paper);font-size:18px;font-weight:900;user-select:text}
+.photo-box{display:flex;align-items:center;gap:12px}
+.photo-preview{width:96px;height:68px;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#f4eee1;flex:none}
+.photo-preview svg,.photo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-btns{display:flex;flex-direction:column;gap:6px;flex:1}
+.btn-cam{height:42px;border-radius:12px;background:var(--green);color:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-weight:900;font-size:14px}
+.btn-sub{height:34px;border-radius:10px;background:var(--paper);border:2px solid var(--ink);font-weight:700;font-size:12px}
+.btn-save{width:100%;height:52px;border-radius:26px;background:var(--orange);color:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:17px;font-weight:900}
+
+.toast{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 20px;border-radius:14px;background:var(--ink);color:var(--paper);font-weight:700;box-shadow:0 12px 30px #0f172a55;overflow:hidden}
+.toast[hidden]{display:none}
+.toast button{flex:none;min-height:46px;padding:0 18px;border-radius:10px;background:var(--paper);color:var(--ink);font-weight:900}
+.toast:after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--orange);transform-origin:left;animation:drain 3.4s linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+
+.overlay{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:#4A4039aa;padding:18px}
+.overlay.open{display:flex}
+.modal{width:min(920px,96vw);max-height:94vh;overflow:auto;background:var(--bg);border:4px solid var(--ink);padding:22px;border-radius:24px;box-shadow:0 30px 90px #0f172a55}
+.modal.narrow{width:min(420px,95vw)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.modal-head h2{font-size:22px;margin:0}
+.close{width:44px;height:44px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);font-size:24px}
+.pin-dots{text-align:center;background:var(--paper);border:3px solid var(--ink);border-radius:13px;padding:14px;margin:12px 0;font-size:24px;letter-spacing:10px}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pin-grid button{height:48px;border-radius:12px;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:20px;font-weight:800}
+.pin-hint{color:var(--muted);font-size:13px}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.panel{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:15px}
+.panel h3{font-size:16px;margin:0 0 12px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quick button{min-height:48px;border-radius:12px;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);text-align:left;padding:9px;font-weight:750;font-size:13px}
+.switch-line{display:flex;align-items:center;justify-content:space-between;font-weight:750;margin-bottom:10px}
+.switch-line:last-child{margin-bottom:0}
+.switch{width:56px;height:34px;border-radius:30px;background:#bbb;border:2px solid var(--ink);padding:2px;flex:none}
+.switch:after{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--green)}.switch.on:after{transform:translateX(22px)}
+.mode-toggle-btn{min-height:38px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:900;font-size:13px}
+.rate{font-size:34px;color:var(--green);font-weight:950}
+.logs{max-height:162px;overflow:auto}
+.log{display:grid;grid-template-columns:1.1fr .8fr 1.3fr .5fr;gap:5px;padding:7px 0;border-bottom:1px solid #edf0f4;font-size:11px}
+.log.head{font-weight:800;color:#8290a3}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{height:44px;border-radius:12px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:0 13px;font-weight:800}
+.csv{background:var(--ink);color:#fff}.reset{background:#fff0ef;color:#b94039}
+
+@media(max-width:850px){
+  .pad{padding:20px}
+  #app[data-screen="recommend"] .bot-stage{left:20px;width:92px;height:66px}
+  .top-left{padding-left:104px;gap:6px}
+  .bot-bubble{font-size:13px;padding:7px 12px}
+  .today-pill{right:18px;top:24px;padding:6px 14px;font-size:13px}
+  .today-tag{font-size:11px;padding:5px 10px}
+  .thanks-bubble{font-size:17px;padding:12px 20px}
+  .mood-card{height:175px;padding:18px}
+  .mood-card h2{font-size:26px}
+  .dish{width:280px}
+  .dish.left{transform:translate(calc(-50% - 240px),-43%) rotate(-5deg) scale(.78)}
+  .dish.right{transform:translate(calc(-50% + 240px),-43%) rotate(5deg) scale(.78)}
+}
+@media(prefers-reduced-motion:reduce){
+  .bot-stage,.screen,.dish,.guide i,.cue,.stamp,.speech-wrap,.thanks-bubble{transition:none;animation:none}
+}
+</style></head><body>
+<div id="app" data-screen="idle">
+  <div id="bot-stage" class="bot-stage" role="button" tabindex="0" aria-label="NOKOSAHEN">
+    <svg id="face" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet">
+      <g id="openEyes">
+        <circle class="eye" cx="315" cy="280" r="79"/>
+        <circle class="eye" cx="685" cy="280" r="79"/>
+        <circle class="glint" cx="288" cy="249" r="21"/>
+        <circle class="glint" cx="658" cy="249" r="21"/>
+      </g>
+      <g id="smileEyes" class="hide">
+        <path class="line-eye" d="M231 300 Q315 190 399 300"/>
+        <path class="line-eye" d="M601 300 Q685 190 769 300"/>
+      </g>
+      <g id="blinkEyes" class="hide">
+        <path class="line-eye" d="M247 284 H383"/>
+        <path class="line-eye" d="M617 284 H753"/>
+      </g>
+      <g id="smileBlush" class="hide" aria-hidden="true">
+        <path class="blush-line" d="M184 406 L202 379 M211 406 L229 379 M238 406 L256 379"/>
+        <path class="blush-line" d="M816 406 L798 379 M789 406 L771 379 M762 406 L744 379"/>
+      </g>
+      <path id="mouth" d="M440 445 Q500 443 560 445 L560 455 Q500 459 440 455 Z"/>
+    </svg>
+  </div>
+
+  <section id="idle" class="screen active">
+    <div class="brand idle-brand">
+      <button class="logo admin-trigger" aria-label="管理者メニュー"></button>
+      <span class="wordmark">NOKOSAHEN</span>
+    </div>
+    <div class="today-pill" id="idle-today" aria-live="polite"></div>
+    <div class="cue">画面をタッチしてスタート</div>
+  </section>
+
+  <section id="mood" class="screen pad">
+    <main class="mood-main">
+      <div class="speech-wrap">
+        <h1>今日はどんな気分？</h1>
+      </div>
+      <div class="moods">
+        <button class="mood-card" data-mood="がっつり"><h2>がっつり</h2></button>
+        <button class="mood-card" data-mood="さっぱり"><h2>さっぱり</h2></button>
+        <button class="mood-card" data-mood="おまかせ"><h2>おまかせ</h2></button>
+      </div>
+    </main>
+    <button class="back" data-go="idle">← 戻る</button>
+  </section>
+
+  <section id="recommend" class="screen pad">
+    <header class="top">
+      <div class="top-left">
+        <div class="bot-bubble" id="bot-bubble">今日のおすすめはこちら！</div>
+        <span class="today-tag" id="reco-today"></span>
+      </div>
+      <div class="tray" aria-live="polite"><b><i id="score">0</i>食</b><span>今日のレスキュー</span></div>
+    </header>
+    <main class="reco-main">
+      <div class="guide" id="guide"><i aria-hidden="true">↑↑</i>上にスワイプして注文</div>
+      <div class="carousel" id="carousel">
+        <button class="arrow prev" aria-label="前">‹</button>
+        <button class="arrow next" aria-label="次">›</button>
+        <div id="cards"></div>
+      </div>
+    </main>
+    <footer class="foot">
+      <button class="text-btn" id="reco-back">← 戻る</button>
+      <button class="text-btn" id="skip">やめる</button>
+    </footer>
+  </section>
+
+  <section id="thanks" class="screen">
+    <div class="stamp" role="img" aria-label="注文受付済">注文<br>受付済</div>
+    <div class="thanks-bubble" id="thanks-bubble">注文ありがとう！おいしく食べてね</div>
+  </section>
+
+  <section id="staff" class="screen">
+    <div class="staff-left">
+      <div class="staff-top">
+        <button class="back" data-go="idle">← キャンセル</button>
+        <button type="button" class="mode-pill" id="staff-mode-btn"></button>
+      </div>
+      <div class="day-tabs" id="day-tabs"></div>
+      <div class="rows" id="rows"></div>
+      <button class="register" id="register">この内容で登録する</button>
+    </div>
+    <aside class="keyside"><div class="keys" id="keys"></div></aside>
+    <input type="file" id="cam-input" accept="image/*" hidden>
+  </section>
+
+  <!-- アプリ内カメラ撮影モーダル -->
+  <div class="overlay" id="cam-modal">
+    <div class="modal narrow">
+      <div class="modal-head"><h2>料理の撮影</h2><button class="close" id="btn-close-cam">×</button></div>
+      <div class="cam-view">
+        <video id="cam-video" autoplay playsinline muted></video>
+        <div class="cam-msg" id="cam-msg" hidden>カメラを起動しています…</div>
+      </div>
+      <div class="cam-actions">
+        <button type="button" class="btn-shutter" id="btn-shutter" disabled>📷 シャッターを切る</button>
+        <button type="button" class="btn-file" id="btn-pick-file">📁 フォルダから画像を選ぶ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メニュー内容・写真編集モーダル -->
+  <div class="overlay" id="edit-modal">
+    <div class="modal narrow">
+      <div class="modal-head"><h2 id="edit-title">メニュー編集</h2><button class="close" data-close="edit-modal">×</button></div>
+      <div class="edit-fields">
+        <div class="field">
+          <label>料理写真</label>
+          <div class="photo-box">
+            <div class="photo-preview" id="edit-preview"></div>
+            <div class="photo-btns">
+              <button type="button" class="btn-cam" id="btn-take-photo">📷 撮影 / 画像変更</button>
+              <button type="button" class="btn-sub" id="btn-reset-photo">ダミーイラストに戻す</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="edit-name">メニュー名</label>
+          <input type="text" id="edit-name" maxlength="20" placeholder="例：日替わり定食">
+        </div>
+        <div class="field">
+          <label for="edit-price">金額（円）</label>
+          <input type="number" id="edit-price" min="0" max="9999" step="10" inputmode="numeric" placeholder="0">
+        </div>
+      </div>
+      <button type="button" class="btn-save" id="btn-save-menu">決定する</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="undo">取り消す</button></div>
+  <div class="overlay" id="pin"><div class="modal narrow"><div class="modal-head"><h2>スタッフ認証</h2><button class="close" data-close="pin">×</button></div><p class="pin-hint">PINを入力してください · テスト用 1234</p><div class="pin-dots" id="pin-dots">— — — —</div><div class="pin-grid" id="pin-keys"></div></div></div>
+  <div class="overlay" id="admin"><div class="modal"><div class="modal-head"><div class="brand"><span class="logo"></span><span class="wordmark">NOKOSAHEN</span></div><button class="close" data-close="admin">×</button></div><div class="admin-grid"><div style="display:grid;gap:12px"><div class="panel"><h3>画面</h3><div class="quick"><button data-admin-go="idle">① 待機画面</button><button data-admin-go="mood">② 気分選択</button><button data-admin-go="recommend">③ メニュー提案</button><button data-admin-go="staff">④ メニュー・残数</button></div></div><div class="panel"><h3>設定</h3><div class="switch-line"><span>残数を表示</span><button class="switch" id="toggle"></button></div><div class="switch-line"><span>誘導モード</span><button class="mode-toggle-btn" id="admin-mode-btn"></button></div></div><div class="panel"><h3>おすすめ選択率</h3><div class="rate" id="rate">—%</div><small id="rate-detail">ログなし</small></div></div><div class="panel"><h3>行動ログ <small id="log-count"></small></h3><div class="logs"><div class="log head"><span>日時</span><span>条件</span><span>選択</span><span>推奨</span></div><div id="log-list"></div></div><div class="actions"><button class="csv" id="csv">CSVダウンロード</button><button class="reset" id="reset">ログ削除</button></div></div></div></div></div>
+</div>
+
+<script>
+(()=>{'use strict';
+const DAYS=[
+  {key:'mon',label:'月'},
+  {key:'tue',label:'火'},
+  {key:'wed',label:'水'},
+  {key:'thu',label:'木'},
+  {key:'fri',label:'金'},
+  {key:'sat',label:'土'},
+  {key:'sun',label:'日'}
+];
+const baseMenus=()=>[
+  {id:'A',name:'',price:0,mood:'おまかせ',stock:0,photo:''},
+  {id:'B',name:'',price:0,mood:'おまかせ',stock:0,photo:''},
+  {id:'C',name:'',price:0,mood:'おまかせ',stock:0,photo:''}
+];
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+
+// デフォルト未入力状態で1週間分を初期化
+const defaultWeekly=Object.fromEntries(DAYS.map(d=>[d.key,baseMenus()]));
+let weeklyMenus=read('nokosahen.weeklyMenus.v2',defaultWeekly);
+DAYS.forEach(d=>{
+  if(!Array.isArray(weeklyMenus[d.key]))weeklyMenus[d.key]=baseMenus();
+  else weeklyMenus[d.key]=weeklyMenus[d.key].map((m,i)=>({...baseMenus()[i],...m}));
+});
+
+const todayKey=['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
+const dayLabelOf=k=>DAYS.find(d=>d.key===k)?.label||'';
+let activeDay=read('nokosahen.activeDay',todayKey);
+if(!weeklyMenus[activeDay])activeDay='mon';
+let menus=weeklyMenus[activeDay];
+
+let logs=read('nokosahen.logs',[]);
+let showStock=read('nokosahen.showStock',true);
+let recoMode=read('nokosahen.recoMode','mood'); // 'mood'（気分加味） | 'lowStock'（残数少ない順誘導）
+
+let mood='おまかせ',recommended='A',center='A',focus=0,replace=true,pinCode='',timer,drag=null,busy=false,last=null;
+let camTargetIdx=0,editIdx=0,editDraftPhoto='',camStream=null;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+
+const dispName=m=>m.name||`メニュー ${m.id}（未設定）`;
+const dispPrice=m=>m.price>0?`${m.price}円`:'---円';
+
+function renderToday(){
+  const currentToday=['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
+  $('#idle-today').textContent=`${dayLabelOf(currentToday)}曜日`;
+  $('#reco-today').textContent=`${dayLabelOf(activeDay)}曜メニュー`;
+}
+
+const save=()=>{
+  try{
+    weeklyMenus[activeDay]=menus;
+    localStorage.setItem('nokosahen.weeklyMenus.v2',JSON.stringify(weeklyMenus));
+    localStorage.setItem('nokosahen.activeDay',JSON.stringify(activeDay));
+    localStorage.setItem('nokosahen.logs',JSON.stringify(logs));
+    localStorage.setItem('nokosahen.showStock',JSON.stringify(showStock));
+    localStorage.setItem('nokosahen.recoMode',JSON.stringify(recoMode));
+  }catch(e){
+    alert('保存容量がいっぱいです。古いログや不要な写真を整理してください。');
+  }
+};
+
+/* ===== ロボットの顔アニメーション制御 ===== */
+const openEyes=$('#openEyes'),smileEyes=$('#smileEyes'),smileBlush=$('#smileBlush'),blinkEyes=$('#blinkEyes'),mouth=$('#mouth'),botStage=$('#bot-stage');
+const shapes={
+  closed:'M470 456 Q500 454 530 456 Q539 456 539 466 Q539 476 530 476 L470 476 Q461 476 461 466 Q461 456 470 456 Z',
+  small:'M500 441 C517 441 530 453 530 471 C530 489 517 502 500 502 C483 502 470 489 470 471 C470 453 483 441 500 441 Z',
+  big:'M459 448 C470 439 530 439 541 448 C550 457 548 486 532 504 C523 515 512 521 500 521 C488 521 477 515 468 504 C452 486 450 457 459 448 Z',
+  smile:'M436 444 C460 455 479 460 500 460 C521 460 540 455 564 444 C567 442 570 446 567 451 C555 481 530 504 500 504 C470 504 445 481 433 451 C430 446 433 442 436 444 Z',
+  surprised:'M500 439 C519 439 534 455 534 475 C534 495 519 511 500 511 C481 511 466 495 466 475 C466 455 481 439 500 439 Z'
+};
+let expression='talk',blink=false,talkIndex=0,specialUntil=0,nextSpecial=performance.now()+3200,nextBlink=performance.now()+1900,lastTalk=0;
+let lastStateKey='';
+const talkSequence=['closed','small','big','small','closed','small','big','small'];
+const show=(el,yes)=>el.classList.toggle('hide',!yes);
+function renderFace(){
+  const isSmile=expression==='smile';
+  const shape=isSmile?'smile':expression==='surprised'?'surprised':talkSequence[talkIndex];
+  const key=`${isSmile}|${blink}|${shape}`;
+  if(key===lastStateKey)return;
+  lastStateKey=key;
+  show(smileEyes,isSmile);
+  show(smileBlush,isSmile);
+  show(blinkEyes,!isSmile&&blink);
+  show(openEyes,!isSmile&&!blink);
+  mouth.setAttribute('d',shapes[shape]);
+}
+function triggerExpression(kind,length=1200){
+  expression=kind;
+  specialUntil=performance.now()+length;
+  nextSpecial=specialUntil+2400+Math.random()*2300;
+  blink=false;
+  renderFace();
+}
+function faceLoop(now){
+  if($('#app').dataset.screen!=='staff'){
+    if(expression!=='talk'&&now>=specialUntil)expression='talk';
+    if(now>=nextSpecial&&expression==='talk')triggerExpression(Math.random()<0.8?'smile':'surprised',1000+Math.random()*650);
+    if(now-lastTalk>=210){lastTalk=now;talkIndex=(talkIndex+1)%talkSequence.length;}
+    if(now>=nextBlink){blink=true;nextBlink=now+1800+Math.random()*2400;setTimeout(()=>{blink=false;renderFace();},155);}
+    renderFace();
+  }
+  requestAnimationFrame(faceLoop);
+}
+requestAnimationFrame(faceLoop);
+
+/* ===== 画面遷移・スタート分岐 ===== */
+function startFlow(){
+  if(recoMode==='lowStock'){
+    choose('残数順');
+  }else{
+    screen('mood');
+  }
+}
+
+function screen(id){
+  stopCamera();
+  $('#app').dataset.screen=id;
+  $$('.screen').forEach(x=>x.classList.toggle('active',x.id===id));
+  clearTimeout(timer);
+  resetDrag();
+  busy=false;
+  $$('.dish').forEach(c=>{c.getAnimations({subtree:true}).forEach(a=>a.cancel());c.classList.remove('fly','armed','dragging');c.style.transform=''});
+  $('.reco-main').classList.remove('submitting');
+  if(id!=='thanks')$('#toast').hidden=true;
+  renderToday();
+  if(id==='mood')triggerExpression('talk',0);
+  if(id==='recommend'){score();renderCards(true);triggerExpression('smile',1100);}
+  if(id==='thanks')triggerExpression('smile',3400);
+  if(id==='staff')renderStaff();
+  if(id==='mood'||id==='recommend')timer=setTimeout(()=>screen('idle'),20000);
+}
+
+const SURPLUS_MIN=40;let order=[];
+const isSurplus=m=>m.stock>=SURPLUS_MIN;
+const MOOD_BOOST=1.5,score2=(x,m)=>x.stock*(m!=='おまかせ'&&x.mood===m?MOOD_BOOST:1);
+function choose(m){
+  mood=m;
+  if(recoMode==='lowStock'){
+    order=[...menus].sort((a,b)=>(a.stock>0?0:1)-(b.stock>0?0:1)||a.stock-b.stock);
+    recommended=center=order[0].id;
+    $('#bot-bubble').textContent='残りわずかの人気メニューだよ！';
+  }else{
+    order=[...menus].sort((a,b)=>score2(b,m)-score2(a,m)||b.stock-a.stock);
+    recommended=center=order[0].id;
+    $('#bot-bubble').textContent=m==='おまかせ'?'今すぐ出せるイチオシだよ！':`「${m}」ならこれが狙い目！`;
+  }
+  screen('recommend');
+}
+
+/* なんにでも使える汎用ダミーイラスト（お皿＆カトラリー） */
+function dummyArt(){
+  return `<svg viewBox="0 0 310 185" xmlns="http://www.w3.org/2000/svg">
+    <rect width="310" height="185" fill="#F4EEE1"/>
+    <circle cx="155" cy="94" r="62" fill="#FFFDF5" stroke="#4A4039" stroke-width="5"/>
+    <circle cx="155" cy="94" r="44" fill="none" stroke="#CF7A62" stroke-width="3" stroke-dasharray="6 5"/>
+    <g stroke="#4A4039" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M68 62v22c0 8 14 8 14 0V62M75 62v62"/>
+      <ellipse cx="235" cy="73" rx="8" ry="12" fill="#FFFDF5"/>
+      <path d="M235 85v39"/>
+    </g>
+    <text x="155" y="99" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="900" fill="#6E645B">TODAY'S MENU</text>
+  </svg>`;
+}
+function mediaHtml(m){
+  return m.photo?`<img src="${m.photo}" alt="${dispName(m)}" draggable="false">`:dummyArt();
+}
+function face(m){return mediaHtml(m)+(m.stock<1?'<b class="badge">売り切れ</b>':m.id===recommended?'<b class="badge">おすすめ</b>':'')}
+const remain=m=>showStock&&m.stock>0?`あと${m.stock}食`:'';
+function card(m,pos){
+  return `<article class="dish ${pos}" data-id="${m.id}" role="group" aria-label="${dispName(m)} ${dispPrice(m)}。上矢印キーで食券を出す">
+    <div class="stub"></div>
+    <div class="ticket">
+      <div class="food">${face(m)}</div>
+      <div class="name ${m.name?'':'unset'}">${dispName(m)}</div>
+      <div class="meta"><span class="price">${dispPrice(m)}</span><span class="remain">${remain(m)}</span></div>
+    </div>
+    <b class="decide" aria-hidden="true">離して注文</b>
+  </article>`;
+}
+function renderCards(forceMedia=false){
+  const n=order.length,i=order.findIndex(m=>m.id===center),pos={};
+  pos[order[(i+n-1)%n].id]='left';pos[order[(i+1)%n].id]='right';pos[center]='center';
+  const host=$('#cards'),key=order.map(m=>m.id).join();
+  if(host.dataset.key!==key||forceMedia){
+    host.dataset.key=key;
+    host.innerHTML=order.map(m=>card(m,pos[m.id])).join('');
+  }else{
+    $$('.dish').forEach(c=>{
+      const m=order.find(x=>x.id===c.dataset.id);
+      c.classList.remove('left','center','right');
+      c.classList.add(pos[m.id]);
+      c.querySelector('.remain').textContent=remain(m);
+    });
+  }
+  syncCards();
+}
+function syncCards(){$$('.dish').forEach(c=>c.tabIndex=c.dataset.id===center?0:-1)}
+function arm(){if(busy)return;clearTimeout(timer);timer=setTimeout(()=>screen('idle'),20000)}
+function rotate(d){const i=order.findIndex(m=>m.id===center);center=order[(i+d+order.length)%order.length].id;renderCards();arm()}
+
+const score=()=>$('#score').textContent=logs.filter(x=>x.rescued&&new Date(x.timestamp).toDateString()===new Date().toDateString()).length;
+function select(){
+  const m=menus.find(x=>x.id===center),prevStock=m.stock,rescued=recoMode==='lowStock'?(m.id===recommended):isSurplus(m);
+  m.stock=Math.max(0,m.stock-1);
+  const entry={
+    timestamp:new Date().toISOString(),
+    day:activeDay,
+    mode:recoMode,
+    mood:recoMode==='lowStock'?'残数順':mood,
+    showRemaining:showStock?'ON':'OFF',
+    stockSnapshot:Object.fromEntries(menus.map(x=>[x.id,x.stock])),
+    recommendedMenu:recommended,
+    selectedMenu:m.id,
+    followed:m.id===recommended,
+    rescued
+  };
+  logs.unshift(entry);last={id:m.id,prevStock,entry};save();
+  $('#thanks-bubble').textContent=rescued?'レスキューありがとう！おいしく食べてね':'注文ありがとう！おいしく食べてね';
+  screen('thanks');
+  $('#toast-text').textContent=`${dispName(m)}を選択しました`;$('#toast').hidden=false;
+  timer=setTimeout(()=>screen('idle'),3400);
+}
+function undo(){if(!last)return;menus.find(x=>x.id===last.id).stock=last.prevStock;logs=logs.filter(x=>x!==last.entry);const id=last.id;last=null;save();$('#toast').hidden=true;choose(mood);center=id;renderCards(true)}
+function commit(el){
+  const m=order.find(x=>x.id===el.dataset.id);if(busy||!(m?.stock>0))return;
+  $('.reco-main').classList.remove('armed');busy=true;clearTimeout(timer);el.classList.add('fly');el.classList.remove('armed');
+  const done=select;if(matchMedia('(prefers-reduced-motion:reduce)').matches){done();return}
+  const t=$('.tray').getBoundingClientRect(),r=el.getBoundingClientRect(),y=t.top+t.height/2-(r.top+r.height/2),x=t.left+t.width/2-(r.left+r.width/2);
+  el.animate([{translate:'0 0',scale:1,rotate:'0deg'},{translate:`${x*.5}px ${y*.8}px`,scale:.55,rotate:'10deg',offset:.6},{translate:`${x}px ${y}px`,scale:.08,rotate:'28deg',opacity:.6}],{duration:260,easing:'cubic-bezier(.4,0,.8,.6)',fill:'forwards'});
+  $('.tray').animate([{scale:'1'},{scale:'1.25 .7'},{scale:'.92 1.15'},{scale:'1'}],{duration:280,delay:230});
+  timer=setTimeout(done,290);
+}
+
+const START=18,RATIO=1.5,COMMIT=90,SIDE=45;
+function resetDrag(){const d=drag;drag=null;$('.reco-main').classList.remove('armed');if(d?.el){d.el.classList.remove('dragging','armed');d.el.style.transform=''}}
+function down(e){
+  if(busy||drag||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('.arrow'))return;
+  const el=e.target.closest('.dish');
+  drag={t:e.timeStamp,id:e.pointerId,x:e.clientX,y:e.clientY,el,mode:null,moved:false};
+  try{$('#carousel').setPointerCapture(e.pointerId)}catch{}
+}
+function move(e){
+  const d=drag;if(!d||e.pointerId!==d.id)return;
+  const dx=e.clientX-d.x,dy=e.clientY-d.y,dist=Math.hypot(dx,dy);
+  if(dist>10)d.moved=true;
+  if(!d.mode&&dist>=START){
+    const canUp=d.el?.dataset.id===center&&order.find(m=>m.id===center)?.stock>0;
+    d.mode=(-dy>=Math.abs(dx)*RATIO&&canUp)?'up':Math.abs(dx)>Math.abs(dy)?'x':'none';
+  }
+  if(d.mode==='up'){
+    d.el.classList.add('dragging');
+    const armed=-dy>=COMMIT,tilt=Math.max(-8,Math.min(8,dx*.08));
+    if(armed&&!d.el.classList.contains('armed')){navigator.vibrate?.(12);triggerExpression('surprised',800);}
+    d.el.classList.toggle('armed',armed);
+    d.el.style.transform=`translate(calc(-50% + ${dx*.3}px),calc(-51% + ${Math.min(0,dy)*.85}px)) rotate(${tilt}deg) scale(${1+.04*Math.min(1,Math.max(0,-dy)/COMMIT)})`;
+    $('.reco-main').classList.toggle('armed',armed);
+  }else if(d.mode==='x'&&d.el?.dataset.id===center){
+    d.el.classList.add('dragging');
+    const tilt=Math.max(-8,Math.min(8,dx*.04));
+    d.el.style.transform=`translate(calc(-50% + ${dx*.6}px),-51%) rotate(${tilt}deg)`;
+  }
+}
+function up(e){
+  const d=drag;if(!d||e.pointerId!==d.id)return;
+  const dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(d.mode==='up'&&(-dy>=COMMIT||(-dy>=45&&-dy/(e.timeStamp-d.t)>.7))){drag=null;commit(d.el);return}
+  resetDrag();
+  if(d.mode==='x'){if(Math.abs(dx)>SIDE)rotate(dx<0?1:-1)}
+  else if(!d.moved&&d.el){
+    if(d.el.dataset.id===center)d.el.animate([{translate:'0 0'},{translate:'0 -34px'},{translate:'0 0'}],450);
+    else{center=d.el.dataset.id;renderCards();arm()}
+  }
+}
+
+/* ===== アプリ内カメラ撮影（WebRTC）＆画像圧縮 ===== */
+function applyPhotoData(dataUrl){
+  if($('#edit-modal').classList.contains('open')){
+    editDraftPhoto=dataUrl;
+    $('#edit-preview').innerHTML=`<img src="${dataUrl}" alt="プレビュー" draggable="false">`;
+  }else{
+    menus[camTargetIdx].photo=dataUrl;
+    rows();
+  }
+}
+function stopCamera(){
+  if(camStream){
+    camStream.getTracks().forEach(t=>t.stop());
+    camStream=null;
+  }
+  $('#cam-video').srcObject=null;
+  $('#cam-modal').classList.remove('open');
+}
+async function openCamera(idx){
+  camTargetIdx=idx;
+  const video=$('#cam-video'),msg=$('#cam-msg'),shutter=$('#btn-shutter');
+  shutter.disabled=true;
+  msg.hidden=false;
+  msg.textContent='カメラを起動しています…';
+  $('#cam-modal').classList.add('open');
+  if(!navigator.mediaDevices?.getUserMedia){
+    msg.textContent='このブラウザはカメラ直接起動に未対応です。下のボタンから画像を選んでください。';
+    return;
+  }
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}},
+      audio:false
+    });
+    video.srcObject=camStream;
+    await video.play();
+    msg.hidden=true;
+    shutter.disabled=false;
+  }catch{
+    msg.textContent='カメラを起動できませんでした（権限未許可またはカメラ未接続）。下のボタンから画像を選択できます。';
+  }
+}
+$('#btn-shutter').onclick=()=>{
+  const video=$('#cam-video');
+  if(!video.videoWidth)return;
+  const maxW=320;
+  const scale=Math.min(1,maxW/video.videoWidth);
+  const w=Math.round(video.videoWidth*scale);
+  const h=Math.round(video.videoHeight*scale);
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  canvas.getContext('2d').drawImage(video,0,0,w,h);
+  const dataUrl=canvas.toDataURL('image/jpeg',0.72);
+  stopCamera();
+  applyPhotoData(dataUrl);
+};
+$('#btn-close-cam').onclick=stopCamera;
+$('#btn-pick-file').onclick=()=>{stopCamera();$('#cam-input').click();};
+
+function compressPhoto(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=reject;
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=reject;
+      img.onload=()=>{
+        const maxW=320;
+        const scale=Math.min(1,maxW/img.width);
+        const w=Math.round(img.width*scale);
+        const h=Math.round(img.height*scale);
+        const canvas=document.createElement('canvas');
+        canvas.width=w;canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg',0.72));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+$('#cam-input').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];
+  e.target.value='';
+  if(!file)return;
+  try{
+    const dataUrl=await compressPhoto(file);
+    applyPhotoData(dataUrl);
+  }catch{
+    alert('画像の読み込みに失敗しました');
+  }
+});
+
+/* ===== メニュー編集モーダル ===== */
+function openEditModal(idx){
+  editIdx=idx;
+  const m=menus[idx];
+  editDraftPhoto=m.photo||'';
+  $('#edit-title').textContent=`${dayLabelOf(activeDay)}曜・メニュー ${m.id} の編集`;
+  $('#edit-name').value=m.name;
+  $('#edit-price').value=m.price||'';
+  $('#edit-preview').innerHTML=editDraftPhoto?`<img src="${editDraftPhoto}" alt="" draggable="false">`:dummyArt();
+  $('#edit-modal').classList.add('open');
+}
+$('#btn-take-photo').onclick=()=>openCamera(editIdx);
+$('#btn-reset-photo').onclick=()=>{editDraftPhoto='';$('#edit-preview').innerHTML=dummyArt();};
+$('#btn-save-menu').onclick=()=>{
+  const name=$('#edit-name').value.trim();
+  const price=Math.max(0,parseInt($('#edit-price').value,10)||0);
+  menus[editIdx].name=name;
+  menus[editIdx].price=price;
+  menus[editIdx].photo=editDraftPhoto;
+  $('#edit-modal').classList.remove('open');
+  rows();
+};
+
+/* ===== モード切り替え & 1週間タブ ===== */
+function toggleRecoMode(){
+  recoMode=recoMode==='mood'?'lowStock':'mood';
+  save();
+  updateModeUi();
+  rows();
+  adminUi();
+}
+function updateModeUi(){
+  const isLow=recoMode==='lowStock';
+  const sb=$('#staff-mode-btn');
+  sb.classList.toggle('low',isLow);
+  sb.innerHTML=isLow?'誘導: <b>残数少ない順</b> ↻':'誘導: <b>気分を加味</b> ↻';
+  $('#admin-mode-btn').textContent=isLow?'残数少ない順（気分スキップ）':'気分を加味して提案';
+}
+function renderDayTabs(){
+  const currentToday=['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()];
+  $('#day-tabs').innerHTML=DAYS.map(d=>`<button type="button" class="day-tab ${activeDay===d.key?'active':''} ${currentToday===d.key?'is-today':''}" data-day="${d.key}">${d.label}</button>`).join('');
+  $$('.day-tab').forEach(b=>b.onclick=()=>{
+    weeklyMenus[activeDay]=menus;
+    activeDay=b.dataset.day;
+    menus=weeklyMenus[activeDay];
+    focus=0;replace=true;
+    renderStaff();
+  });
+}
+function renderStaff(){
+  updateModeUi();
+  renderDayTabs();
+  renderToday();
+  rows();
+}
+
+/* ===== スタッフ・管理UI ===== */
+function rows(){
+  const isLow=recoMode==='lowStock';
+  $('#rows').innerHTML=menus.map((m,i)=>`
+    <div class="row ${focus===i?'focus':''}" data-i="${i}">
+      <button type="button" class="thumb-btn" data-cam="${i}" aria-label="${dispName(m)}の写真を撮影">
+        ${mediaHtml(m)}
+        <span class="thumb-cam">📷</span>
+      </button>
+      <div class="menu-info">
+        <span class="menuname ${m.name?'':'unset'}">${m.id}. ${m.name||'未設定'}</span>
+        <div class="menu-sub">
+          <span class="menuprice">${dispPrice(m)}</span>
+          <button type="button" class="edit-mini" data-edit="${i}">✏️ 編集</button>
+        </div>
+      </div>
+      <button type="button" class="tag ${isLow?'muted':''}" data-t="${i}" title="${isLow?'残数少ない順モード中は使用しません':'気分タグ切り替え'}">${m.mood==='おまかせ'?'どちらでも':m.mood}</button>
+      <b class="value">${m.stock}</b><span class="unit">食</span>
+    </div>`).join('');
+  $$('.row').forEach(r=>r.onclick=()=>{focus=+r.dataset.i;replace=true;rows()});
+  $$('[data-cam]').forEach(b=>b.onclick=e=>{e.stopPropagation();focus=+b.dataset.cam;openCamera(focus);});
+  $$('[data-edit]').forEach(b=>b.onclick=e=>{e.stopPropagation();focus=+b.dataset.edit;openEditModal(focus);});
+  $$('.tag').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=menus[+b.dataset.t],k=['がっつり','さっぱり','おまかせ'];x.mood=k[(k.indexOf(x.mood)+1)%3];rows()});
+}
+function key(k){const m=menus[focus];if(k==='↵'){focus=(focus+1)%3;replace=true;rows();return}if(k==='C'){m.stock=0;replace=true}else if(k==='×'){m.stock=Math.floor(m.stock/10);replace=false}else if(/^[0-9]$/.test(k)){m.stock=Math.min(999,+(replace?k:`${m.stock||''}${k}`)||0);replace=false}rows()}
+function keypad(){const list=[['7',''],['8',''],['9',''],['×','fn'],['4',''],['5',''],['6',''],['C','fn'],['1',''],['2',''],['3',''],['↵','enter'],['0','zero']];$('#keys').innerHTML=list.map(([x,c])=>`<button class="key ${c}" data-key="${x}">${x}</button>`).join('');$$('.key').forEach(b=>b.onclick=()=>key(b.dataset.key))}
+function openPin(){pinCode='';$('#pin-dots').textContent='— — — —';$('#pin').classList.add('open')}
+function pinUi(){const ks=['1','2','3','4','5','6','7','8','9','⌫','0','↵'];$('#pin-keys').innerHTML=ks.map(x=>`<button data-pin="${x}">${x}</button>`).join('');$$('[data-pin]').forEach(b=>b.onclick=()=>{const x=b.dataset.pin;if(x==='⌫')pinCode=pinCode.slice(0,-1);else if(x==='↵'){if(pinCode==='1234'){$('#pin').classList.remove('open');adminUi();$('#admin').classList.add('open')}else pinCode=''}else if(pinCode.length<4)pinCode+=x;$('#pin-dots').textContent=pinCode.padEnd(4,' ').split('').map(c=>c===' '?'—':'●').join(' ')})}
+function adminUi(){updateModeUi();const n=logs.length,f=logs.filter(x=>x.followed).length;$('#rate').textContent=n?Math.round(f/n*100)+'%':'—%';$('#rate-detail').textContent=n?`${f} / ${n} 件`:'ログなし';$('#log-count').textContent=`(${n})`;$('#toggle').classList.toggle('on',showStock);$('#log-list').innerHTML=logs.slice(0,60).map(x=>{const selected=menus.find(m=>m.name===x.selectedMenu)?.id||x.selectedMenu;const recommendedCode=menus.find(m=>m.name===x.recommendedMenu)?.id||x.recommendedMenu;const same=selected===recommendedCode;return `<div class="log"><span>${new Date(x.timestamp).toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><span>${x.mood}</span><span>${selected}</span><span style="color:${same?'#dc2626':'inherit'}">${recommendedCode}</span></div>`}).join('')}
+function csv(){const q=x=>'"'+String(x).replaceAll('"','""')+'"',head=['timestamp','day','mode','mood','showRemaining','stockSnapshot_A','stockSnapshot_B','stockSnapshot_C','recommendedMenu','selectedMenu','followed'],data=logs.map(x=>[x.timestamp,x.day||'',x.mode||'mood',x.mood,x.showRemaining,x.stockSnapshot.A,x.stockSnapshot.B,x.stockSnapshot.C,x.recommendedMenu,x.selectedMenu,x.followed]);const blob=new Blob(['\uFEFF'+[head,...data].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NOKOSAHEN-logs.csv';a.click();URL.revokeObjectURL(a.href)}
+
+/* イベント登録 */
+$$('[data-mood]').forEach(b=>b.onclick=()=>choose(b.dataset.mood));
+$$('[data-go]').forEach(b=>b.onclick=()=>screen(b.dataset.go));
+$('#reco-back').onclick=()=>screen(recoMode==='lowStock'?'idle':'mood');
+$('.prev').onclick=()=>{if(!busy)rotate(-1)};$('.next').onclick=()=>{if(!busy)rotate(1)};
+$('#undo').onclick=undo;$('#skip').onclick=()=>screen('idle');$('#register').onclick=()=>{save();screen('idle')};
+$('#toggle').onclick=()=>{showStock=!showStock;save();adminUi();renderCards(true)};$('#csv').onclick=csv;
+$('#reset').onclick=()=>{if(confirm('ログを削除しますか？')){logs=[];save();adminUi()}};
+$('#staff-mode-btn').onclick=toggleRecoMode;
+$('#admin-mode-btn').onclick=toggleRecoMode;
+$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('open'));
+$$('[data-admin-go]').forEach(b=>b.onclick=()=>{const id=b.dataset.adminGo;$('#admin').classList.remove('open');if(id==='recommend')choose(mood);else screen(id)});
+
+botStage.addEventListener('click',()=>{
+  if($('#app').dataset.screen==='idle')startFlow();
+  else triggerExpression('smile',1400);
+});
+$('#idle').onclick=e=>{if(!e.target.closest('.admin-trigger'))startFlow()};
+
+const car=$('#carousel');car.onpointerdown=down;car.onpointermove=move;car.onpointerup=up;car.onpointercancel=resetDrag;car.addEventListener('lostpointercapture',e=>{if(drag&&e.target===car)resetDrag()});
+car.addEventListener('keydown',e=>{const c=e.target.closest('.dish.center');if(c&&!e.repeat&&e.key==='ArrowUp'){e.preventDefault();commit(c)}});
+document.addEventListener('pointerdown',()=>{if(['mood','recommend'].includes($('.screen.active')?.id))arm()});
+
+$$('.admin-trigger').forEach(b=>{
+  let t;
+  b.onpointerdown=()=>{t=setTimeout(()=>{openPin();},3000)};
+  ['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,()=>clearTimeout(t)));
+});
+
+renderToday();renderStaff();keypad();pinUi();screen('idle');
+})();
+</script></body></html>
